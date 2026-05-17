@@ -1,4 +1,5 @@
 import * as THREE from "../node_modules/three/build/three.module.js";
+import { kleinGlassDef } from "./klein_glass.js";
 
 const TAU = Math.PI * 2;
 const EPS = 1e-6;
@@ -229,17 +230,24 @@ const surfaceDefs = {
       return twistY(p, state.twist * Math.sin(phi) * 0.7);
     }
   },
+
   klein: {
     label: "Klein bottle",
     closedU: true,
     closedV: true,
     sample(s, t, state) {
       /*
-        Apple-shaped Klein bottle immersion.
+        Refined Klein bottle immersion.
 
-        This is a mathematical immersion in ordinary 3D.
-        Self-intersection is expected because a true Klein bottle
-        cannot be embedded in R^3 without crossing itself.
+        This version is tuned for visual intuition:
+        - fuller lower bulb
+        - thicker entering hose
+        - smoother S-like handle
+        - semi-transparent rendering is enabled separately in buildSurfaceMesh()
+
+        Mathematical note:
+        A true Klein bottle cannot be embedded in ordinary R^3 without
+        self-intersection. This is an immersed visualization.
       */
       const u = s * TAU;
       const v = t * TAU;
@@ -249,70 +257,91 @@ const surfaceDefs = {
       const cv = Math.cos(v);
       const sv = Math.sin(v);
 
-      const cu2 = cu * cu;
-      const cu3 = cu2 * cu;
-      const cu4 = cu2 * cu2;
-      const cu5 = cu4 * cu;
-      const cu6 = cu3 * cu3;
-      const cu7 = cu6 * cu;
+      /*
+        a controls the tube radius.
+        hoseBoost thickens the handle/neck part so it does not look like
+        a thin thread entering a bulky body.
+      */
+      const a = 1 - 0.5 * cu;
+      const hoseBoost = 1.35 + 0.35 * Math.max(0, -cu);
 
-      const xRaw = (-2 / 15) * cu * (
-        3 * cv -
-        30 * su +
-        90 * cu4 * su -
-        60 * cu6 * su +
-        5 * cu * cv * su
-      );
+      let xRaw;
+      let yRaw;
 
-      const yRaw = (-1 / 15) * su * (
-        3 * cv -
-        3 * cu2 * cv -
-        48 * cu4 * cv +
-        48 * cu6 * cv -
-        60 * su +
-        5 * cu * cv * su -
-        5 * cu3 * cv * su -
-        80 * cu5 * cv * su +
-        80 * cu7 * cv * su
-      );
+      if (u < Math.PI) {
+        xRaw =
+          4.8 * cu * (1 + 0.55 * su) +
+          3.2 * hoseBoost * a * cu * cv;
 
-      const zRaw = (2 / 15) * (3 + 5 * cu * su) * sv;
+        yRaw =
+          10.0 * su +
+          3.2 * hoseBoost * a * su * cv;
+      } else {
+        xRaw =
+          4.8 * cu * (1 + 0.55 * su) +
+          3.2 * hoseBoost * a * Math.cos(v + Math.PI);
 
+        yRaw = 10.0 * su;
+      }
+
+      const zRaw = 4.25 * hoseBoost * a * sv;
+
+      /*
+        Display transform.
+        The goal is not to change topology, only to make the visual object
+        similar in scale to the original sphere/torus surfaces.
+      */
       const p = new THREE.Vector3(
-        0.70 * xRaw * state.stretchU,
-        0.62 * (yRaw - 2.05),
-        0.84 * zRaw * state.stretchV
+        0.185 * xRaw * state.stretchU,
+        0.160 * yRaw - 0.04,
+        0.215 * zRaw * state.stretchV
       );
 
-      return twistY(p, state.twist * 0.10 * p.y);
+      return twistY(p, state.twist * 0.08 * p.y);
     }
-  },
+  }
+
+,
+
   mobius: {
     label: "Mobius strip",
     closedU: true,
     closedV: false,
     sample(s, t, state) {
+      /*
+        Wider and more visually appealing Möbius strip.
+        It remains non-orientable and has one boundary component.
+      */
       const u = s * TAU;
-      const w = (t * 2 - 1) * 0.52 * state.stretchV;
-      const R = 1.20 * state.stretchU;
+      const w = (t * 2 - 1) * 0.66 * state.stretchV;
+      const R = 1.12 * state.stretchU;
 
       const p = new THREE.Vector3(
         (R + w * Math.cos(u / 2)) * Math.cos(u),
-        0.90 * w * Math.sin(u / 2) * (1 + 0.04 * state.amp),
+        0.95 * w * Math.sin(u / 2) * (1 + 0.04 * state.amp),
         (R + w * Math.cos(u / 2)) * Math.sin(u)
       );
 
-      return twistY(p, state.twist * 0.12 * Math.sin(u));
+      return twistY(p, state.twist * 0.10 * Math.sin(u));
     }
-  },
+  }
+
+,
+
   helicoid: {
     label: "Helicoid",
     closedU: false,
     closedV: false,
     sample(s, t, state) {
+      /*
+        Helicoid with more visible separation between folds.
+
+        u controls the number of turns.
+        pitch controls the vertical gap between successive sheets.
+      */
       const u = (s * 2 - 1) * Math.PI * 3.5;
-      const v = (t * 2 - 1) * 0.38 * state.stretchU;
-      const pitch = (0.095 + 0.020 * state.amp) * state.stretchV;
+      const v = (t * 2 - 1) * 0.34 * state.stretchU;
+      const pitch = (0.125 + 0.020 * state.amp) * state.stretchV;
 
       const p = new THREE.Vector3(
         v * Math.cos(u),
@@ -320,9 +349,12 @@ const surfaceDefs = {
         v * Math.sin(u)
       );
 
-      return twistY(p, state.twist * 0.018 * u);
+      return twistY(p, state.twist * 0.015 * u);
     }
-  },
+  }
+
+,
+
   pseudosphere: {
     label: "Pseudosphere patch",
     closedU: true,
@@ -338,6 +370,8 @@ const surfaceDefs = {
       return twistY(p, state.twist * y);
     }
   }
+,
+  klein_glass: kleinGlassDef
 };
 
 const state = {
@@ -638,20 +672,7 @@ function buildSurfaceMesh(def) {
 
   const isKlein = state.surface === "klein";
 
-  const material = new THREE.MeshStandardMaterial({
-    color: state.showCurvature ? 0xffffff : 0x9ec9bb,
-    vertexColors: state.showCurvature,
-    metalness: 0.02,
-    roughness: 0.58,
-    side: THREE.DoubleSide,
-    transparent: isKlein,
-    opacity: isKlein ? 0.68 : 1.0,
-    depthWrite: !isKlein
-  });
-
-  const surfaceMesh = new THREE.Mesh(geometry, material);
-  surfaceMesh.name = "curvature-surface";
-  surfaceMesh.renderOrder = isKlein ? 2 : 0;
+  const isGlassKlein = state.surface === "klein_glass"; const material = new THREE.MeshStandardMaterial({ color: isGlassKlein ? 0xf2e5cf : (state.showCurvature ? 0xffffff : 0x9ec9bb), vertexColors: state.showCurvature && !isGlassKlein, metalness: isGlassKlein ? 0.05 : 0.02, roughness: isGlassKlein ? 0.28 : 0.58, side: THREE.DoubleSide, transparent: isGlassKlein, opacity: isGlassKlein ? 0.72 : 1.0, depthWrite: !isGlassKlein }); const surfaceMesh = new THREE.Mesh(geometry, material); surfaceMesh.name = "curvature-surface"; surfaceMesh.renderOrder = isGlassKlein ? 2 : 0;
   return { mesh: surfaceMesh, points, uSeg, vSeg, minY, maxY };
 }
 

@@ -230,23 +230,22 @@ const surfaceDefs = {
     }
   },
 
+
+
   klein: {
     label: "Klein bottle",
     closedU: true,
     closedV: true,
     sample(s, t, state) {
       /*
-        Refined Klein bottle immersion.
+        Apple-shaped Klein bottle immersion with a thicker pipe/neck.
 
-        This version is tuned for visual intuition:
-        - fuller lower bulb
-        - thicker entering hose
-        - smoother S-like handle
-        - semi-transparent rendering is enabled separately in buildSurfaceMesh()
+        This keeps the earlier recognizable Klein-bottle shape, but widens
+        the pipe near the self-intersection / vase-entry region so that the
+        tube does not look too thin where it enters the body.
 
-        Mathematical note:
         A true Klein bottle cannot be embedded in ordinary R^3 without
-        self-intersection. This is an immersed visualization.
+        self-intersection, so this is an immersed visualization.
       */
       const u = s * TAU;
       const v = t * TAU;
@@ -256,91 +255,85 @@ const surfaceDefs = {
       const cv = Math.cos(v);
       const sv = Math.sin(v);
 
-      /*
-        a controls the tube radius.
-        hoseBoost thickens the handle/neck part so it does not look like
-        a thin thread entering a bulky body.
-      */
-      const a = 1 - 0.5 * cu;
-      const hoseBoost = 1.35 + 0.35 * Math.max(0, -cu);
-
-      let xRaw;
-      let yRaw;
-
-      if (u < Math.PI) {
-        xRaw =
-          4.8 * cu * (1 + 0.55 * su) +
-          3.2 * hoseBoost * a * cu * cv;
-
-        yRaw =
-          10.0 * su +
-          3.2 * hoseBoost * a * su * cv;
-      } else {
-        xRaw =
-          4.8 * cu * (1 + 0.55 * su) +
-          3.2 * hoseBoost * a * Math.cos(v + Math.PI);
-
-        yRaw = 10.0 * su;
-      }
-
-      const zRaw = 4.25 * hoseBoost * a * sv;
+      const cu2 = cu * cu;
+      const cu3 = cu2 * cu;
+      const cu4 = cu2 * cu2;
+      const cu5 = cu4 * cu;
+      const cu6 = cu3 * cu3;
+      const cu7 = cu6 * cu;
 
       /*
-        Display transform.
-        The goal is not to change topology, only to make the visual object
-        similar in scale to the original sphere/torus surfaces.
+        pipeBoost thickens the neck/pipe part, especially where the pipe
+        visually enters the vase-like body. Increase 0.38 to make the pipe
+        even thicker; decrease it if it becomes too bulky.
       */
-      const p = new THREE.Vector3(
-        0.185 * xRaw * state.stretchU,
-        0.160 * yRaw - 0.04,
-        0.215 * zRaw * state.stretchV
+      const pipeBoost =
+        1.0 +
+        0.38 * Math.exp(-Math.pow((su + 0.35) / 0.48, 2)) +
+        0.20 * Math.max(0, -cu);
+
+      const xRaw = (-2 / 15) * cu * (
+        3.0 * pipeBoost * cv -
+        30 * su +
+        90 * cu4 * su -
+        60 * cu6 * su +
+        5.0 * pipeBoost * cu * cv * su
       );
 
-      return twistY(p, state.twist * 0.08 * p.y);
+      const yRaw = (-1 / 15) * su * (
+        3.0 * pipeBoost * cv -
+        3.0 * pipeBoost * cu2 * cv -
+        48.0 * pipeBoost * cu4 * cv +
+        48.0 * pipeBoost * cu6 * cv -
+        60 * su +
+        5.0 * pipeBoost * cu * cv * su -
+        5.0 * pipeBoost * cu3 * cv * su -
+        80.0 * pipeBoost * cu5 * cv * su +
+        80.0 * pipeBoost * cu7 * cv * su
+      );
+
+      const zRaw = (2 / 15) * (3 + 5 * cu * su) * sv * pipeBoost;
+
+      /*
+        Display scaling only.
+        These numbers keep the Klein bottle at the same visual scale
+        as the original app surfaces while making the tube less skinny.
+      */
+      const p = new THREE.Vector3(
+        0.70 * xRaw * state.stretchU,
+        0.62 * (yRaw - 2.05),
+        0.96 * zRaw * state.stretchV
+      );
+
+      return twistY(p, state.twist * 0.10 * p.y);
     }
-  }
-
-,
-
+  },
   mobius: {
     label: "Mobius strip",
     closedU: true,
     closedV: false,
     sample(s, t, state) {
-      /*
-        Wider and more visually appealing Möbius strip.
-        It remains non-orientable and has one boundary component.
-      */
       const u = s * TAU;
-      const w = (t * 2 - 1) * 0.66 * state.stretchV;
-      const R = 1.12 * state.stretchU;
+      const w = (t * 2 - 1) * 0.52 * state.stretchV;
+      const R = 1.20 * state.stretchU;
 
       const p = new THREE.Vector3(
         (R + w * Math.cos(u / 2)) * Math.cos(u),
-        0.95 * w * Math.sin(u / 2) * (1 + 0.04 * state.amp),
+        0.90 * w * Math.sin(u / 2) * (1 + 0.04 * state.amp),
         (R + w * Math.cos(u / 2)) * Math.sin(u)
       );
 
-      return twistY(p, state.twist * 0.10 * Math.sin(u));
+      return twistY(p, state.twist * 0.12 * Math.sin(u));
     }
-  }
-
-,
-
+  },
   helicoid: {
     label: "Helicoid",
     closedU: false,
     closedV: false,
     sample(s, t, state) {
-      /*
-        Helicoid with more visible separation between folds.
-
-        u controls the number of turns.
-        pitch controls the vertical gap between successive sheets.
-      */
       const u = (s * 2 - 1) * Math.PI * 3.5;
-      const v = (t * 2 - 1) * 0.34 * state.stretchU;
-      const pitch = (0.125 + 0.020 * state.amp) * state.stretchV;
+      const v = (t * 2 - 1) * 0.38 * state.stretchU;
+      const pitch = (0.095 + 0.020 * state.amp) * state.stretchV;
 
       const p = new THREE.Vector3(
         v * Math.cos(u),
@@ -348,12 +341,9 @@ const surfaceDefs = {
         v * Math.sin(u)
       );
 
-      return twistY(p, state.twist * 0.015 * u);
+      return twistY(p, state.twist * 0.018 * u);
     }
-  }
-
-,
-
+  },
   pseudosphere: {
     label: "Pseudosphere patch",
     closedU: true,
