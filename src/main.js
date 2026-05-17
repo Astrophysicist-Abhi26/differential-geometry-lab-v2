@@ -136,6 +136,17 @@ const modules = [
     formal: "Positive curvature tends to focus geodesics; negative curvature tends to separate them.",
     watch: "The pseudosphere patch is a model of negative curvature behavior. Nearby geodesic rays diverge visibly.",
     experiment: "Switch between sphere, plane, and pseudosphere. The same geodesic fan focuses, stays neutral, or spreads apart."
+  },
+  {
+    title: "The Klein bottle, glass-blower's view",
+    topic: "A closed non-orientable surface immersed in R^3",
+    chapter: "Topology meets geometry",
+    surface: "klein_glass",
+    preset: { amp: 0.4, stretchU: 1, stretchV: 1, twist: 0, u: 0.5, v: 0.5, angle: 0.8, showContours: true, showGrid: false, showVectors: false, showTangent: false, showGeodesic: false, showCurvature: false },
+    intro: "The Klein bottle is a closed non-orientable surface. In four-dimensional space it can exist without self-intersection; in ordinary three-dimensional space it must be drawn as an immersion, where the neck passes through the body wall.",
+    formal: "Topologically, the Klein bottle is two Möbius strips glued along their boundary, or equivalently a square with one pair of edges identified normally and the other pair identified with a reversal. It has no inside-outside distinction and no boundary curve.",
+    watch: "The surface is rendered as a transparent glass model so the inner descender tube is visible through the body wall. The apparent self-intersection at the neck is a limitation of the three-dimensional immersion, not a real boundary.",
+    experiment: "Rotate the view slowly and trace the centerline with your eye, starting at the bottom: it rises through the body, arcs over as the handle, descends through the body wall on the side, continues inside as the inner tube, and returns to the bottom — one continuous closed loop. There is no edge to find anywhere on the surface."
   }
 ];
 
