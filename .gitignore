@@ -1,4 +1,12 @@
 node_modules/
 dist/
+android/
 .DS_Store
-tests/artifacts/
+*.log
+*.apk
+*.aab
+.env
+.env.*
+setup_android_apk_github_actions.sh
+make_dglab_v2_android_apk.sh
+fix_android_apk_workflow_no_warnings.sh
