@@ -30,29 +30,29 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Install image tools
+      - name: Install ImageMagick
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
 
-      - name: Build web app for Android
+      - name: Build web app
         run: CAPACITOR=1 npm run build
 
       - name: Ensure Android project exists
         run: |
           set -e
           if [ -f android/gradlew ]; then
-            echo "Android project already exists."
+            echo "Android project exists."
           else
-            echo "Android project missing. Creating it."
+            echo "Android project missing. Creating android project."
             rm -rf android
             npx cap add android
           fi
 
-      - name: Sync Capacitor Android project
+      - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Force DG launcher icons after Capacitor sync
+      - name: Force DG launcher icon
         run: |
           set -e
 
@@ -67,7 +67,7 @@ jobs:
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
 
-          rm -f android/app/src/main/res/values/ic_launcher_background.xml || true
+          rm -f android/app/src/main/res/values/ic_launcher_background.xml
 
           convert assets/dg-logo.png -resize 432x432 -background "#0B1B4F" -gravity center -extent 432x432 android/app/src/main/res/drawable/ic_launcher_foreground.png
 
@@ -83,54 +83,16 @@ jobs:
           convert assets/dg-logo.png -resize 144x144! android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
           convert assets/dg-logo.png -resize 192x192! android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 
-          printf '%s\n' \
-            '<?xml version="1.0" encoding="utf-8"?>' \
-            '<resources>' \
-            '    <color name="ic_launcher_background">#0B1B4F</color>' \
-            '</resources>' \
-            > android/app/src/main/res/values/colors.xml
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources>' '    <color name="ic_launcher_background">#0B1B4F</color>' '</resources>' > android/app/src/main/res/values/colors.xml
 
-          printf '%s\n' \
-            '<?xml version="1.0" encoding="utf-8"?>' \
-            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' \
-            '    <background android:drawable="@color/ic_launcher_background" />' \
-            '    <foreground android:drawable="@drawable/ic_launcher_foreground" />' \
-            '</adaptive-icon>' \
-            > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' '    <background android:drawable="@color/ic_launcher_background" />' '    <foreground android:drawable="@drawable/ic_launcher_foreground" />' '</adaptive-icon>' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 
-          printf '%s\n' \
-            '<?xml version="1.0" encoding="utf-8"?>' \
-            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' \
-            '    <background android:drawable="@color/ic_launcher_background" />' \
-            '    <foreground android:drawable="@drawable/ic_launcher_foreground" />' \
-            '</adaptive-icon>' \
-            > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' '    <background android:drawable="@color/ic_launcher_background" />' '    <foreground android:drawable="@drawable/ic_launcher_foreground" />' '</adaptive-icon>' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
-          python3 - <<'PY'
-from pathlib import Path
-import re
+          perl -0pi -e 's/android:icon="[^"]*"/android:icon="\@mipmap\/ic_launcher"/g' android/app/src/main/AndroidManifest.xml
+          perl -0pi -e 's/android:roundIcon="[^"]*"/android:roundIcon="\@mipmap\/ic_launcher_round"/g' android/app/src/main/AndroidManifest.xml
 
-manifest = Path("android/app/src/main/AndroidManifest.xml")
-if not manifest.exists():
-    raise SystemExit("AndroidManifest.xml not found")
-
-text = manifest.read_text()
-
-if "android:icon=" in text:
-    text = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/ic_launcher"', text)
-else:
-    text = text.replace("<application", '<application android:icon="@mipmap/ic_launcher"', 1)
-
-if "android:roundIcon=" in text:
-    text = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/ic_launcher_round"', text)
-else:
-    text = text.replace("<application", '<application android:roundIcon="@mipmap/ic_launcher_round"', 1)
-
-manifest.write_text(text)
-print("AndroidManifest.xml forced to use DG launcher icons.")
-PY
-
-      - name: Remove unused flatDir Gradle repository warnings
+      - name: Remove flatDir Gradle warning
         run: |
           sed -i '/flatDir[[:space:]]*{/,/}/d' android/build.gradle || true
 
