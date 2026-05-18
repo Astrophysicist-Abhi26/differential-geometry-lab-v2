@@ -63,7 +63,6 @@ jobs:
 
           rm -f android/app/src/main/res/values/ic_launcher_background.xml
 
-          # Adaptive foreground: 432 x 432 canvas, logo safely padded.
           convert assets/dg-logo.png \
             -resize 300x300 \
             -background none \
@@ -71,7 +70,6 @@ jobs:
             -extent 432x432 \
             android/app/src/main/res/drawable/ic_launcher_foreground.png
 
-          # Legacy launcher icons: full square PNGs with solid navy background.
           convert assets/dg-logo.png -resize 36x36  -background '#0B1B4F' -gravity center -extent 48x48   android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert assets/dg-logo.png -resize 54x54  -background '#0B1B4F' -gravity center -extent 72x72   android/app/src/main/res/mipmap-hdpi/ic_launcher.png
           convert assets/dg-logo.png -resize 72x72  -background '#0B1B4F' -gravity center -extent 96x96   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
@@ -88,8 +86,7 @@ jobs:
           from pathlib import Path
           import re
 
-          values = Path("android/app/src/main/res/values/colors.xml")
-          values.write_text("""<?xml version="1.0" encoding="utf-8"?>
+          Path("android/app/src/main/res/values/colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0B1B4F</color>
 </resources>
@@ -122,21 +119,21 @@ jobs:
           PYICON
 
           echo "----- Manifest icon lines -----"
-          grep -n "android:icon\|android:roundIcon\|android:label" android/app/src/main/AndroidManifest.xml || true
+          grep -n "android:icon\|android:roundIcon\|android:label" android/app/src/main/AndroidManifest.xml
 
-          echo "----- Icon file checks -----"
-          identify android/app/src/main/res/drawable/ic_launcher_foreground.png
-          identify android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          echo "----- Icon files -----"
           find android/app/src/main/res -name 'ic_launcher*' -type f | sort
 
-      - name: Verify DG icon XML really contains adaptive-icon tags
+      - name: Verify DG launcher icon was really written
         run: |
           set -euo pipefail
           grep -q '<adaptive-icon' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           grep -q '@drawable/ic_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           grep -q '@mipmap/ic_launcher' android/app/src/main/AndroidManifest.xml
           grep -q '@mipmap/ic_launcher_round' android/app/src/main/AndroidManifest.xml
-          echo "DG launcher icon XML and manifest references verified."
+          test -f android/app/src/main/res/drawable/ic_launcher_foreground.png
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          echo "DG launcher icon verified."
 
       - name: Remove unused flatDir Gradle warning
         run: |
@@ -151,10 +148,10 @@ jobs:
       - name: Prepare APK artifact
         run: |
           mkdir -p apk-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/DG-Lab-V2-CORRECT-DG-ICON.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/DG-Lab-V2-FINAL-DG-ICON.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DG-Lab-V2-CORRECT-DG-ICON-apk
-          path: apk-output/DG-Lab-V2-CORRECT-DG-ICON.apk
+          name: DG-Lab-V2-FINAL-DG-ICON-apk
+          path: apk-output/DG-Lab-V2-FINAL-DG-ICON.apk
