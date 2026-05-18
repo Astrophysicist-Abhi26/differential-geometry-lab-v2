@@ -45,19 +45,21 @@ jobs:
 
       - name: Configure Android launcher icon
         run: |
-          mkdir -p android/app/src/main/res/drawable
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          mkdir -p android/app/src/main/res/values
+          python3 - <<'PY'
+          from pathlib import Path
 
-          cat > android/app/src/main/res/values/colors.xml <<'XML'
-          <?xml version="1.0" encoding="utf-8"?>
+          base = Path("android/app/src/main/res")
+          (base / "drawable").mkdir(parents=True, exist_ok=True)
+          (base / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+          (base / "values").mkdir(parents=True, exist_ok=True)
+
+          (base / "values/colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
           <resources>
               <color name="ic_launcher_background">#0B1B4F</color>
           </resources>
-XML
+          """, encoding="utf-8")
 
-          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'XML'
-          <?xml version="1.0" encoding="utf-8"?>
+          (base / "drawable/ic_launcher_foreground.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp"
               android:height="108dp"
@@ -85,23 +87,20 @@ XML
                   android:fillColor="#B77CFF"
                   android:pathData="M67,38 C79,38 87,46 87,57 L76,57 C75,51 72,48 67,48 C61,48 57,53 57,60 C57,68 62,73 69,73 C73,73 77,72 80,69 L80,65 L68,65 L68,56 L90,56 L90,80 L81,80 L80,76 C76,80 72,82 66,82 C53,82 45,73 45,60 C45,47 54,38 67,38 Z" />
           </vector>
-XML
+          """, encoding="utf-8")
 
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
-          <?xml version="1.0" encoding="utf-8"?>
+          adaptive_icon = """<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/ic_launcher_background"/>
               <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
-XML
+          """
 
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'XML'
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-XML
+          (base / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive_icon, encoding="utf-8")
+          (base / "mipmap-anydpi-v26/ic_launcher_round.xml").write_text(adaptive_icon, encoding="utf-8")
+
+          print("Android launcher icon XML files written successfully.")
+          PY
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
