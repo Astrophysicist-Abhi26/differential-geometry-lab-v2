@@ -38,12 +38,15 @@ jobs:
       - name: Build web app for Android
         run: CAPACITOR=1 npm run build
 
-      - name: Ensure Android project exists
+      - name: Ensure a valid Android Capacitor project exists
         run: |
-          if [ -d android ]; then
-            echo "Android platform already exists. Reusing it."
+          set -e
+          if [ -f android/gradlew ]; then
+            echo "Valid Android project detected (android/gradlew exists)."
           else
-            echo "Android platform not found. Creating it."
+            echo "Android project missing or incomplete."
+            echo "Removing incomplete android/ directory and regenerating..."
+            rm -rf android
             npx cap add android
           fi
 
@@ -104,9 +107,6 @@ jobs:
           </adaptive-icon>
           XML
 
-          echo "Generated launcher icon files:"
-          find android/app/src/main/res -name '*launcher*' -print
-
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
@@ -158,8 +158,10 @@ jobs:
           sed -i '/flatDir[[:space:]]*{/,/}/d' android/build.gradle || true
 
       - name: Build debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug --warning-mode all
+        working-directory: ./android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --warning-mode all
 
       - name: Prepare APK artifact
         run: |
