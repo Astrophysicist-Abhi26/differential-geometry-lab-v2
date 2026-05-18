@@ -1,6 +1,6 @@
 {
-  "appId": "io.github.astrophysicistabhi26.differentialgeometrylabv2",
-  "appName": "Differential Geometry Lab",
+  "appId": "com.abhi.dglabv2final",
+  "appName": "DG Lab V2",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

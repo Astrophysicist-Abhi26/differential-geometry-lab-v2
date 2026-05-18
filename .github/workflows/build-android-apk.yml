@@ -38,21 +38,15 @@ jobs:
       - name: Build web app
         run: CAPACITOR=1 npm run build
 
-      - name: Ensure Android project exists
+      - name: Create fresh Android project
         run: |
-          set -e
-          if [ -f android/gradlew ]; then
-            echo "Android project exists."
-          else
-            echo "Android project missing. Creating android project."
-            rm -rf android
-            npx cap add android
-          fi
+          rm -rf android
+          npx cap add android
 
-      - name: Sync Capacitor
+      - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Force DG launcher icon
+      - name: Force DG launcher icon into every Android icon slot
         run: |
           set -e
 
@@ -91,8 +85,15 @@ jobs:
 
           perl -0pi -e 's/android:icon="[^"]*"/android:icon="\@mipmap\/ic_launcher"/g' android/app/src/main/AndroidManifest.xml
           perl -0pi -e 's/android:roundIcon="[^"]*"/android:roundIcon="\@mipmap\/ic_launcher_round"/g' android/app/src/main/AndroidManifest.xml
+          perl -0pi -e 's/android:label="[^"]*"/android:label="DG Lab V2"/g' android/app/src/main/AndroidManifest.xml
 
-      - name: Remove flatDir Gradle warning
+          echo "----- AndroidManifest icon lines -----"
+          grep -n "android:icon\|android:roundIcon\|android:label" android/app/src/main/AndroidManifest.xml || true
+
+          echo "----- Icon files generated -----"
+          find android/app/src/main/res -name 'ic_launcher*' -type f | sort
+
+      - name: Remove unused flatDir Gradle warning
         run: |
           sed -i '/flatDir[[:space:]]*{/,/}/d' android/build.gradle || true
 
@@ -105,10 +106,10 @@ jobs:
       - name: Prepare APK artifact
         run: |
           mkdir -p apk-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/DifferentialGeometryLabV2-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/DGLabV2-FRESH-DG-ICON-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DifferentialGeometryLabV2-debug-apk
-          path: apk-output/DifferentialGeometryLabV2-debug.apk
+          name: DGLabV2-FRESH-DG-ICON-debug-apk
+          path: apk-output/DGLabV2-FRESH-DG-ICON-debug.apk
