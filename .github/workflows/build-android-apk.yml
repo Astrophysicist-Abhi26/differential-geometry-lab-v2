@@ -38,14 +38,23 @@ jobs:
       - name: Build web app for Android
         run: CAPACITOR=1 npm run build
 
-      - name: Create clean Android project
+      - name: Ensure Android project exists
         run: |
-          rm -rf android
-          npx cap add android
+          if [ -d android ]; then
+            echo "Android platform already exists. Reusing it."
+          else
+            echo "Android platform not found. Creating it."
+            npx cap add android
+          fi
 
       - name: Generate Android launcher icons from DG logo
         run: |
           set -e
+
+          if [ ! -f assets/dg-logo.png ]; then
+            echo "ERROR: assets/dg-logo.png not found."
+            exit 1
+          fi
 
           mkdir -p android/app/src/main/res/drawable
           mkdir -p android/app/src/main/res/values
@@ -55,11 +64,6 @@ jobs:
           mkdir -p android/app/src/main/res/mipmap-xxhdpi
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-
-          if [ ! -f assets/dg-logo.png ]; then
-            echo "ERROR: assets/dg-logo.png not found."
-            exit 1
-          fi
 
           convert assets/dg-logo.png -resize 48x48   android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert assets/dg-logo.png -resize 72x72   android/app/src/main/res/mipmap-hdpi/ic_launcher.png
@@ -100,8 +104,54 @@ jobs:
           </adaptive-icon>
           XML
 
+          echo "Generated launcher icon files:"
+          find android/app/src/main/res -name '*launcher*' -print
+
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Re-apply DG launcher icons after sync
+        run: |
+          set -e
+
+          convert assets/dg-logo.png -resize 48x48   android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          convert assets/dg-logo.png -resize 72x72   android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          convert assets/dg-logo.png -resize 96x96   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          convert assets/dg-logo.png -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          convert assets/dg-logo.png -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+          convert assets/dg-logo.png -resize 48x48   android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          convert assets/dg-logo.png -resize 72x72   android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          convert assets/dg-logo.png -resize 96x96   android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          convert assets/dg-logo.png -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          convert assets/dg-logo.png -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
+          convert assets/dg-logo.png -resize 432x432 android/app/src/main/res/drawable/ic_launcher_foreground.png
+
+          rm -f android/app/src/main/res/values/ic_launcher_background.xml
+
+          cat > android/app/src/main/res/values/colors.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#0B1B4F</color>
+          </resources>
+          XML
+
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
+
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
 
       - name: Remove unused flatDir Gradle repository warnings
         run: |
