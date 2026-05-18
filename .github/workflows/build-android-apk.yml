@@ -38,8 +38,10 @@ jobs:
       - name: Build web app for Android
         run: CAPACITOR=1 npm run build
 
-      - name: Create Android project
-        run: npx cap add android
+      - name: Create clean Android project
+        run: |
+          rm -rf android
+          npx cap add android
 
       - name: Generate Android launcher icons from DG logo
         run: |
@@ -53,6 +55,11 @@ jobs:
           mkdir -p android/app/src/main/res/mipmap-xxhdpi
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+
+          if [ ! -f assets/dg-logo.png ]; then
+            echo "ERROR: assets/dg-logo.png not found."
+            exit 1
+          fi
 
           convert assets/dg-logo.png -resize 48x48   android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           convert assets/dg-logo.png -resize 72x72   android/app/src/main/res/mipmap-hdpi/ic_launcher.png
@@ -70,32 +77,12 @@ jobs:
 
           rm -f android/app/src/main/res/values/ic_launcher_background.xml
 
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/res/values/colors.xml")
-          if p.exists():
-              text = p.read_text()
-              lines = [line for line in text.splitlines() if "ic_launcher_background" not in line]
-              text = "\n".join(lines)
-              if "</resources>" in text:
-                  text = text.replace(
-                      "</resources>",
-                      '    <color name="ic_launcher_background">#0B1B4F</color>\n</resources>'
-                  )
-              else:
-                  text = """<?xml version="1.0" encoding="utf-8"?>
+          cat > android/app/src/main/res/values/colors.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <color name="ic_launcher_background">#0B1B4F</color>
           </resources>
-          """
-          else:
-              text = """<?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <color name="ic_launcher_background">#0B1B4F</color>
-          </resources>
-          """
-          p.write_text(text)
-          PY
+          XML
 
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
